@@ -128,17 +128,14 @@ enum class ShaderTarget
 
 enum ShaderFlags
 {
-    eNone = 0,
-    eDebug = 1 << 0,
-    eSkipOptimization = 1 << 1,
-    eOptimizationLevel0 = 1 << 2,
-    eOptimizationLevel1 = 1 << 3,
-    eOptimizationLevel2 = 1 << 4,
-    eOptimizationLevel3 = 1 << 5
+    ShaderFlagsNone = 0,
+    ShaderFlagsDebug = 1 << 0,
+    ShaderFlagsSkipOptimization = 1 << 1,
+    ShaderFlagsOptimizationLevel0 = 1 << 2,
+    ShaderFlagsOptimizationLevel1 = 1 << 3,
+    ShaderFlagsOptimizationLevel2 = 1 << 4,
+    ShaderFlagsOptimizationLevel3 = 1 << 5
 };
-
-inline ShaderFlags operator|(ShaderFlags a, ShaderFlags b)
-{ return static_cast<ShaderFlags>(static_cast<int>(a) | static_cast<int>(b)); }
 
 class Dx12ShaderCompile
 {
@@ -153,6 +150,6 @@ public:
     ComPtr<IDxcBlob> loadFromFile(const std::wstring& filePath,
         const std::wstring& entryPoint,
         const ShaderTarget target,
-        const ShaderFlags flag = ShaderFlags::eNone
+        const ShaderFlags flag = ShaderFlags::ShaderFlagsNone
         );
 };

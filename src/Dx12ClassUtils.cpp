@@ -199,21 +199,21 @@ ComPtr<IDxcBlob> Dx12ShaderCompile::loadFromFile(
     args.push_back(entryPoint.c_str());
     args.push_back(L"-T");
     args.push_back(profile.c_str());
-
-    if(flag & ShaderFlags::eDebug)
+ 
+    if(flag & ShaderFlags::ShaderFlagsDebug)
     {
         args.push_back(L"-Zi");
         args.push_back(L"-Qembed_debug");
     }
-    if(flag & ShaderFlags::eSkipOptimization)
+    if(flag & ShaderFlags::ShaderFlagsSkipOptimization)
         args.push_back(L"-Od");
-    if(flag & ShaderFlags::eOptimizationLevel0)
+    if(flag & ShaderFlags::ShaderFlagsOptimizationLevel0)
         args.push_back(L"-O0");
-    if(flag & ShaderFlags::eOptimizationLevel1)
+    if(flag & ShaderFlags::ShaderFlagsOptimizationLevel1)
         args.push_back(L"-O1");
-    if(flag & ShaderFlags::eOptimizationLevel2)
+    if(flag & ShaderFlags::ShaderFlagsOptimizationLevel2)
         args.push_back(L"-O2");
-    if(flag & ShaderFlags::eOptimizationLevel3)
+    if(flag & ShaderFlags::ShaderFlagsOptimizationLevel3)
         args.push_back(L"-O3");
 
     ComPtr<IDxcBlobEncoding> source;
