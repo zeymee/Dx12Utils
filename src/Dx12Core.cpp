@@ -10,8 +10,6 @@ false;
 
 struct Dx12CoreMembers
 {
-    void pullDebugMessages();
-
     Dx12CoreMembers();
     ~Dx12CoreMembers();
     ComPtr<ID3D12Device14> device{nullptr};
@@ -20,6 +18,7 @@ struct Dx12CoreMembers
 
     ComPtr<ID3D12Debug1> debugController{nullptr};
     ComPtr<ID3D12InfoQueue> infoQueue{nullptr};
+    ComPtr<IDXGIInfoQueue> dxgiInfoQueue{nullptr};
     D3D12_MESSAGE *messages{nullptr};
 
     ComPtr<ID3D12CommandQueue> directQueue{nullptr};
@@ -29,29 +28,49 @@ struct Dx12CoreMembers
 
 static Dx12CoreMembers dx12CoreMembers = Dx12CoreMembers();
 
-void Dx12CoreMembers::pullDebugMessages()
+void Dx12Core::pullDebugMessages()
 {
-    size_t msgCount = infoQueue->GetNumStoredMessages();
-    for(size_t i = 0; i < msgCount; ++i)
+    if(dx12CoreMembers.infoQueue)
     {
-        size_t messageLength = 0;
-        infoQueue->GetMessage(i, nullptr, &messageLength);
-        if(messages && messageLength > 0)
+        auto& infoQueue = dx12CoreMembers.infoQueue;
+        size_t msgCount = infoQueue->GetNumStoredMessages();
+
+        for(size_t i = 0; i < msgCount; ++i)
         {
-            infoQueue->GetMessage(i, messages, &messageLength);
-            std::wcout << L"Dx12 Debug Message: " << messages->pDescription << "\n";
+            size_t messageLength = 0;
+            infoQueue->GetMessage(i, nullptr, &messageLength);
+            if(dx12CoreMembers.messages && messageLength > 0)
+            {
+                infoQueue->GetMessage(i, dx12CoreMembers.messages, &messageLength);
+                std::wcout << L"Dx12 Debug Message: " << dx12CoreMembers.messages->pDescription << "\n";
+            }
         }
+        infoQueue->ClearStoredMessages();
     }
-    infoQueue->ClearStoredMessages();
+
+    if(dx12CoreMembers.dxgiInfoQueue)
+    {
+        auto& dxgiInfoQueue = dx12CoreMembers.dxgiInfoQueue;
+        size_t msgCount = dxgiInfoQueue->GetNumStoredMessages(DXGI_DEBUG_ALL);
+        for(size_t i = 0; i < msgCount; ++i)
+        {
+            DXGI_INFO_QUEUE_MESSAGE message;
+            size_t messageLength = sizeof(message);
+            dxgiInfoQueue->GetMessage(DXGI_DEBUG_ALL, i, &message, &messageLength);
+            std::wcout << L"DXGI Debug Message: " << message.pDescription << "\n";
+        }
+        dxgiInfoQueue->ClearStoredMessages(DXGI_DEBUG_ALL);
+    }
 }
 
 Dx12CoreMembers::Dx12CoreMembers()
 {
-if(isDebug)
-{
-    D3D12GetDebugInterface(IID_PPV_ARGS(&debugController));
-    debugController->EnableDebugLayer();
-}
+    if(isDebug)
+    {
+        D3D12GetDebugInterface(IID_PPV_ARGS(&debugController));
+        DXGIGetDebugInterface1(0, IID_PPV_ARGS(&dxgiInfoQueue));
+        debugController->EnableDebugLayer();
+    }
 
     throwIfFailed(CreateDXGIFactory1(IID_PPV_ARGS(&factory)));
     throwIfFailed(factory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter)));
@@ -62,16 +81,11 @@ if(isDebug)
     std::wcout << L"Using adapter: " << adapterDesc.Description <<
     L" memory: " << adapterDesc.DedicatedVideoMemory / (1024 * 1024) << L" MB" << std::endl;
 
-if(isDebug)
-{
-    throwIfFailed(device.As(&infoQueue));
-    infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
-    infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
-    infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);
-    infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_INFO, TRUE);
-    infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_MESSAGE, TRUE);
-    messages = (D3D12_MESSAGE *)malloc(8'192);
-}
+    if(isDebug)
+    {
+        throwIfFailed(device.As(&infoQueue));
+        dxgiInfoQueue->ClearStorageFilter(DXGI_DEBUG_ALL);
+    }
 
     D3D12_COMMAND_QUEUE_DESC queueDesc = {};
     queueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
@@ -102,9 +116,10 @@ void throwIfFailed(HRESULT hr)
 {
     if (FAILED(hr))
     {
-        std::cout << "HRESULT failed: " << std::hex << hr << std::endl;
         if(isDebug)
-            dx12CoreMembers.pullDebugMessages();
+            Dx12Core::pullDebugMessages();
+        std::cout << "HRESULT failed: " << std::hex << hr << std::endl;
+        
         throw std::runtime_error("HRESULT failed");
     }
 }

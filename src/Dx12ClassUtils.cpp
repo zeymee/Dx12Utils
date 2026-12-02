@@ -141,15 +141,14 @@ ComPtr<ID3D12RootSignature> RootSignatureBuilder::buildRootSignature(D3D12_ROOT_
 
     ComPtr<ID3DBlob> signature;
     ComPtr<ID3DBlob> error;
-    throwIfFailed(D3D12SerializeVersionedRootSignature(
+    if(FAILED((D3D12SerializeVersionedRootSignature(
         &versionedRootSignatureDesc,
         &signature,
         &error
-    ));
-
-    if(error)
+    ))))
     {
-        std::cout << static_cast<const char*>(error->GetBufferPointer()) << std::endl;
+        if(error)
+            std::cout << static_cast<const char*>(error->GetBufferPointer()) << std::endl;
         throw std::runtime_error("Failed to serialize root signature.");
     }
     ComPtr<ID3D12Device14> device = Dx12Core::getDevice();
