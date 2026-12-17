@@ -19,7 +19,6 @@ struct Dx12CoreMembers
     ComPtr<ID3D12Debug1> debugController{nullptr};
     ComPtr<ID3D12InfoQueue> infoQueue{nullptr};
     ComPtr<IDXGIInfoQueue> dxgiInfoQueue{nullptr};
-    D3D12_MESSAGE *messages{nullptr};
 
     ComPtr<ID3D12CommandQueue> directQueue{nullptr};
     ComPtr<ID3D12CommandQueue> computeQueue{nullptr};
@@ -33,16 +32,22 @@ void Dx12Core::pullDebugMessages()
     if(dx12CoreMembers.infoQueue)
     {
         auto& infoQueue = dx12CoreMembers.infoQueue;
-        size_t msgCount = infoQueue->GetNumStoredMessages();
+        uint64_t msgCount = infoQueue->GetNumStoredMessages();
 
-        for(size_t i = 0; i < msgCount; ++i)
+        for(uint64_t i = 0; i < msgCount; ++i)
         {
             size_t messageLength = 0;
-            infoQueue->GetMessage(i, nullptr, &messageLength);
-            if(dx12CoreMembers.messages && messageLength > 0)
+            if(FAILED(infoQueue->GetMessage(i, nullptr, &messageLength)) || messageLength == 0)
+                continue;
+
+            std::vector<uint8_t> buffer(messageLength);
+            auto* message = reinterpret_cast<D3D12_MESSAGE*>(buffer.data());
+            if(SUCCEEDED(infoQueue->GetMessage(i, message, &messageLength)) && message->pDescription)
             {
-                infoQueue->GetMessage(i, dx12CoreMembers.messages, &messageLength);
-                std::wcout << L"Dx12 Debug Message: " << dx12CoreMembers.messages->pDescription << "\n";
+                std::cout << "Dx12 Debug Message: " << message->pDescription << "\n";
+                OutputDebugStringA("Dx12 Debug Message: ");
+                OutputDebugStringA(message->pDescription);
+                OutputDebugStringA("\n");
             }
         }
         infoQueue->ClearStoredMessages();
@@ -51,28 +56,40 @@ void Dx12Core::pullDebugMessages()
     if(dx12CoreMembers.dxgiInfoQueue)
     {
         auto& dxgiInfoQueue = dx12CoreMembers.dxgiInfoQueue;
-        size_t msgCount = dxgiInfoQueue->GetNumStoredMessages(DXGI_DEBUG_ALL);
-        for(size_t i = 0; i < msgCount; ++i)
+        uint64_t msgCount = dxgiInfoQueue->GetNumStoredMessages(DXGI_DEBUG_ALL);
+        for(uint64_t i = 0; i < msgCount; ++i)
         {
-            DXGI_INFO_QUEUE_MESSAGE message;
-            size_t messageLength = sizeof(message);
-            dxgiInfoQueue->GetMessage(DXGI_DEBUG_ALL, i, &message, &messageLength);
-            std::wcout << L"DXGI Debug Message: " << message.pDescription << "\n";
+            size_t messageLength = 0;
+            if(FAILED(dxgiInfoQueue->GetMessage(DXGI_DEBUG_ALL, i, nullptr, &messageLength)) || messageLength == 0)
+                continue;
+
+            std::vector<uint8_t> buffer(messageLength);
+            auto* message = reinterpret_cast<DXGI_INFO_QUEUE_MESSAGE*>(buffer.data());
+            if(SUCCEEDED(dxgiInfoQueue->GetMessage(DXGI_DEBUG_ALL, i, message, &messageLength)) && message->pDescription)
+            {
+                std::cout << "DXGI Debug Message: " << message->pDescription << "\n";
+                OutputDebugStringA("DXGI Debug Message: ");
+                OutputDebugStringA(message->pDescription);
+                OutputDebugStringA("\n");
+            }
         }
         dxgiInfoQueue->ClearStoredMessages(DXGI_DEBUG_ALL);
     }
+
+    std::cout.flush();
 }
 
 Dx12CoreMembers::Dx12CoreMembers()
 {
     if(isDebug)
     {
-        D3D12GetDebugInterface(IID_PPV_ARGS(&debugController));
+        if(SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController))) && debugController)
+            debugController->EnableDebugLayer();
         DXGIGetDebugInterface1(0, IID_PPV_ARGS(&dxgiInfoQueue));
-        debugController->EnableDebugLayer();
     }
 
-    throwIfFailed(CreateDXGIFactory1(IID_PPV_ARGS(&factory)));
+    const UINT dxgiFactoryFlags = isDebug ? DXGI_CREATE_FACTORY_DEBUG : 0;
+    throwIfFailed(CreateDXGIFactory2(dxgiFactoryFlags, IID_PPV_ARGS(&factory)));
     throwIfFailed(factory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter)));
     throwIfFailed(D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_12_2, IID_PPV_ARGS(&device)));
 
@@ -84,7 +101,8 @@ Dx12CoreMembers::Dx12CoreMembers()
     if(isDebug)
     {
         throwIfFailed(device.As(&infoQueue));
-        dxgiInfoQueue->ClearStorageFilter(DXGI_DEBUG_ALL);
+        if(dxgiInfoQueue)
+            dxgiInfoQueue->ClearStorageFilter(DXGI_DEBUG_ALL);
     }
 
     D3D12_COMMAND_QUEUE_DESC queueDesc = {};
@@ -105,11 +123,7 @@ Dx12CoreMembers::Dx12CoreMembers()
 Dx12CoreMembers::~Dx12CoreMembers()
 {
     if(isDebug)
-        if (messages)
-        {
-            free(messages);
-            messages = nullptr;
-        }
+        Dx12Core::pullDebugMessages();
 }
 
 void throwIfFailed(HRESULT hr)

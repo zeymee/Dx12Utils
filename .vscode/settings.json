@@ -1,0 +1,8 @@
+{
+    "editor.insertSpaces": false,
+    "editor.tabSize": 4,
+    "editor.detectIndentation": false,
+    "C_Cpp.intelliSenseEngine": "default",
+    "editor.semanticHighlighting.enabled": true,
+    "editor.inlayHints.enabled": "on"
+}

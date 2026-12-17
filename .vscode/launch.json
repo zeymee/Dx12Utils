@@ -2,16 +2,45 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Test (Debug)",
-            "type": "node-terminal",
+            "name": "Test (Debug - CodeLLDB)",
+            "type": "lldb",
             "request": "launch",
-            "command": "cmake -S \"${workspaceFolder}\\test\" -B \"${workspaceFolder}\\build\\test-debug\" -DCMAKE_BUILD_TYPE=Debug"
+            "program": "${workspaceFolder}/build/test-debug/Dx12UtilsTests.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "terminal": "integrated",
+            "preLaunchTask": "Build Test (Debug)"
         },
         {
-            "name": "Test (Release)",
+            "name": "Test (Release - CodeLLDB)",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/test-release/Dx12UtilsTests.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "terminal": "integrated",
+            "preLaunchTask": "Build Test (Release)"
+        },
+        {
+            "name": "Test (Debug - LLDB DAP)",
+            "type": "lldb-dap",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/test-debug/Dx12UtilsTests.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "Build Test (Debug)"
+        },
+        {
+            "name": "Test (Debug - Run Only)",
             "type": "node-terminal",
             "request": "launch",
-            "command": "cmake -S \"${workspaceFolder}\\test\" -B \"${workspaceFolder}\\build\\test-release\" -DCMAKE_BUILD_TYPE=Release"
+            "command": "cmd /c .vscode\\run-test.bat Debug build\\test-debug"
+        },
+        {
+            "name": "Test (Release - Run Only)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "cmd /c .vscode\\run-test.bat Release build\\test-release"
         }
     ]
 }

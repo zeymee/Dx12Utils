@@ -1,0 +1,36 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build Test (Debug)",
+            "type": "shell",
+            "command": "cmd",
+            "args": [
+                "/c",
+                ".vscode\\run-test.bat",
+                "Debug",
+                "build\\test-debug",
+                "--build-only"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "Build Test (Release)",
+            "type": "shell",
+            "command": "cmd",
+            "args": [
+                "/c",
+                ".vscode\\run-test.bat",
+                "Release",
+                "build\\test-release",
+                "--build-only"
+            ],
+            "group": "build",
+            "problemMatcher": "$msCompile"
+        }
+    ]
+}

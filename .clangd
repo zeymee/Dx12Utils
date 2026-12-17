@@ -1,0 +1,26 @@
+CompileFlags:
+  CompilationDatabase: build/test-debug
+  Remove:
+    - /fsanitize=address
+    - -fsanitize=address
+  Add:
+    - -imsvcC:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/include
+    - -imsvcC:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/ATLMFC/include
+    - -imsvcC:/Program Files/Microsoft Visual Studio/18/Community/VC/Auxiliary/VS/include
+    - -imsvcC:/Program Files (x86)/Windows Kits/10/include/10.0.28000.0/ucrt
+    - -imsvcC:/Program Files (x86)/Windows Kits/10/include/10.0.28000.0/um
+    - -imsvcC:/Program Files (x86)/Windows Kits/10/include/10.0.28000.0/shared
+    - -imsvcC:/Program Files (x86)/Windows Kits/10/include/10.0.28000.0/winrt
+    - -imsvcC:/Program Files (x86)/Windows Kits/10/include/10.0.28000.0/cppwinrt
+
+Index:
+  Background: Build
+
+InlayHints:
+  Enabled: Yes
+  ParameterNames: Yes
+  DeducedTypes: Yes
+  Designators: Yes
+
+Hover:
+  ShowAKA: Yes

@@ -1,12 +1,63 @@
 #pragma once
-#include "Dx12ClassUtils.hpp"
 #include "Dx12TypeUtils.hpp"
+#include <unordered_map>
+
+class CmdListManager;
+
+inline const uint32_t alignUp(uint32_t byteSize)
+{ return (byteSize + 255u) & ~255u; }
 
 ComPtr<ID3D12Resource> createResource(
     uint64_t sizeInBytes,
     D3D12_HEAP_TYPE heapType = D3D12_HEAP_TYPE_DEFAULT,
     D3D12_RESOURCE_STATES initialState = D3D12_RESOURCE_STATE_COMMON
 );
+
+
+struct HashType
+{
+	uint64_t hash;
+
+	template<size_t n>
+	static consteval uint64_t hashWord64(const char (&word)[n])
+	{
+		const uint64_t kOffsetBasis = 0xcbf29ce484222325;
+		const uint64_t kPrime = 1099511628211ULL;
+		uint64_t hash = kOffsetBasis;
+		for(auto& w : word)
+		{
+			hash ^= static_cast<uint64_t>(w);
+			hash *= kPrime;
+		}
+		return hash;
+	}
+
+	template<size_t n>
+	consteval HashType(const char (&word)[n]) :
+		hash(hashWord64(word)) { }
+
+	bool operator==(const HashType& h) const 
+	{ return h.hash == this->hash; }
+
+	struct HashTypeOp
+	{
+		const bool operator()(const HashType& a, const HashType& b) const
+		{ return a.hash == b.hash; }
+	};
+};
+
+template<>
+struct std::hash<HashType>
+{
+	size_t operator()(const HashType& h) const
+	{ return h.hash; }
+};
+
+template<typename T>
+using Unordered_Hashmap = std::unordered_map<HashType, T, std::hash<HashType>, HashType::HashTypeOp>;
+
+constexpr uint64_t hashWord64(const std::string& word) noexcept;
+const uint64_t getResourceSize(ID3D12Resource* pResource);
 
 ComPtr<ID3D12Resource> createResource2D(
     uint32_t width, uint32_t height,
@@ -58,43 +109,23 @@ void recordUploadToDefaultResource(
     size_t dstOffset = 0
 );
 
-inline void recordUploadToDefaultResource(
-    const ComPtr<ID3D12GraphicsCommandList>& pCmdList,
+void recordUploadToDefaultResource(
+    const ComPtr<ID3D12GraphicsCommandList> cmdList,
     const ComPtr<ID3D12Resource>& srcResource,
     const ComPtr<ID3D12Resource>& dstResource,
     size_t byteSize,
     size_t srcOffset = 0,
     size_t dstOffset = 0
-)
-{
-    recordUploadToDefaultResource(
-        pCmdList.Get(),
-        srcResource,
-        dstResource,
-        byteSize,
-        srcOffset,
-        dstOffset
-    );
-}
+);
 
-inline void recordUploadToDefaultResource(
+void recordUploadToDefaultResource(
     CmdListManager& cmdListManager,
     const ComPtr<ID3D12Resource>& srcResource,
     const ComPtr<ID3D12Resource>& dstResource,
     size_t byteSize,
     size_t srcOffset = 0,
     size_t dstOffset = 0
-)
-{
-    recordUploadToDefaultResource(
-        cmdListManager.operator->(),
-        srcResource,
-        dstResource,
-        byteSize,
-        srcOffset,
-        dstOffset
-    );
-}
+);
 
 // Assumes that the srcResource contains the data in a 1D layout suitable for copying to a 2D resource.
 void recordUploadToDefaultResource2D(
@@ -107,43 +138,24 @@ void recordUploadToDefaultResource2D(
 );
 
 // Assumes that the srcResource contains the data in a 1D layout suitable for copying to a 2D resource.
-inline void recordUploadToDefaultResource2D(
+void recordUploadToDefaultResource2D(
     const ComPtr<ID3D12GraphicsCommandList>& pCmdList,
     const ComPtr<ID3D12Resource>& srcResource,
     const ComPtr<ID3D12Resource>& dstResource,
     size_t byteSize,
     size_t srcOffset = 0,
     size_t dstOffset = 0
-)
-{
-    recordUploadToDefaultResource2D(
-        pCmdList.Get(),
-        srcResource,
-        dstResource,
-        byteSize,
-        srcOffset,
-        dstOffset
-    );
-}
+);
 
 // Assumes that the srcResource contains the data in a 1D layout suitable for copying to a 2D resource.
-inline void recordUploadToDefaultResource2D(
+void recordUploadToDefaultResource2D(
     CmdListManager& cmdListManager,
     const ComPtr<ID3D12Resource>& srcResource,
     const ComPtr<ID3D12Resource>& dstResource,
-    size_t byteSize = 0,
+    size_t byteSize,
+	size_t srcOffset = 0,
     size_t dstOffset = 0
-)
-{
-    recordUploadToDefaultResource2D(
-        cmdListManager.operator->(),
-        srcResource,
-        dstResource,
-        byteSize,
-        0,
-        dstOffset
-    );
-}
+);
 
 void recordTransitionResourceState(
     ID3D12GraphicsCommandList* pCmdList,
@@ -152,32 +164,16 @@ void recordTransitionResourceState(
     D3D12_RESOURCE_STATES stateAfter
 );
 
-inline void recordTransitionResourceState(
-    const ComPtr<ID3D12GraphicsCommandList>& pCmdList,
+void recordTransitionResourceState(
+    const ComPtr<ID3D12GraphicsCommandList>& cmdList,
     const ComPtr<ID3D12Resource>& resource,
     D3D12_RESOURCE_STATES stateBefore,
     D3D12_RESOURCE_STATES stateAfter
-)
-{
-    recordTransitionResourceState(
-        pCmdList.Get(),
-        resource,
-        stateBefore,
-        stateAfter
-    );
-}
+);
 
-inline void recordTransitionResourceState(
+void recordTransitionResourceState(
     CmdListManager& cmdListManager,
     const ComPtr<ID3D12Resource>& resource,
     D3D12_RESOURCE_STATES stateBefore,
     D3D12_RESOURCE_STATES stateAfter
-)
-{
-    recordTransitionResourceState(
-        cmdListManager.operator->(),
-        resource,
-        stateBefore,
-        stateAfter
-    );
-}
+);

@@ -1,4 +1,6 @@
 #include "Dx12ClassUtils.hpp"
+#include "Dx12Core.hpp"
+#include "Dx12FncUtils.hpp"
 #include <sstream>
 
 
@@ -57,9 +59,11 @@ void CmdListManager::reset()
 void RootSignatureBuilder::addSRVDescriptorRange(uint32_t numDescriptors, uint32_t baseShaderRegister, uint32_t registerSpace, D3D12_SHADER_VISIBILITY shaderVisibility)
 {
     descriptorRanges_.push_back(RootParameterDesc(
-        0,
+        D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
+        numDescriptors,
         baseShaderRegister,
         registerSpace,
+        0,
         shaderVisibility
     ));
 }
@@ -71,9 +75,11 @@ void RootSignatureBuilder::addCBVDescriptorRange(
     D3D12_SHADER_VISIBILITY shaderVisibility)
 {
     descriptorRanges_.push_back(RootParameterDesc(
-        0,
+        D3D12_DESCRIPTOR_RANGE_TYPE_CBV,
+        numDescriptors,
         baseShaderRegister,
         registerSpace,
+        0,
         shaderVisibility
     ));
 }
@@ -85,9 +91,11 @@ void RootSignatureBuilder::addUAVDescriptorRange(
     D3D12_SHADER_VISIBILITY shaderVisibility)
 {
     descriptorRanges_.push_back(RootParameterDesc(
-        0,
+        D3D12_DESCRIPTOR_RANGE_TYPE_UAV,
+        numDescriptors,
         baseShaderRegister,
         registerSpace,
+        0,
         shaderVisibility
     ));
 }
@@ -95,9 +103,11 @@ void RootSignatureBuilder::addUAVDescriptorRange(
 void RootSignatureBuilder::add32BitConstants(uint32_t num32BitValues, uint32_t shaderRegister, uint32_t registerSpace, D3D12_SHADER_VISIBILITY shaderVisibility)
 {
     descriptorRanges_.push_back(RootParameterDesc(
-        num32BitValues,
+        D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
+        0,
         shaderRegister,
         registerSpace,
+        num32BitValues,
         shaderVisibility
     ));
 }
@@ -124,10 +134,12 @@ void RootSignatureBuilder::addSamplerDescriptor(uint32_t shaderRegister, uint32_
 ComPtr<ID3D12RootSignature> RootSignatureBuilder::buildRootSignature(D3D12_ROOT_SIGNATURE_FLAGS flags)
 {
     std::vector<RootSignatureBuilder::RootParameter> rootParams;
+    rootParams.reserve(descriptorRanges_.size());
     for(auto const& desc : descriptorRanges_)
-        rootParams.push_back(RootSignatureBuilder::RootParameter(desc));
+        rootParams.emplace_back(desc);
 
     std::vector<D3D12_ROOT_PARAMETER1> rootParameters;
+    rootParameters.reserve(rootParams.size());
     for(auto const& rootParam : rootParams)
         rootParameters.push_back(rootParam.rootParameter);
 

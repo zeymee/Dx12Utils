@@ -1,10 +1,6 @@
 #pragma once
-#include <cstdint>
+#include <Dx12Core.hpp>
 
-#include <d3d12.h>
-#include <dxgi1_6.h>
-
-#include <wrl.h>
 using namespace Microsoft::WRL;
 
 namespace sg::dxTypes

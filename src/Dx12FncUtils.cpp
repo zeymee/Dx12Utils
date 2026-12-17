@@ -1,4 +1,46 @@
 #include "Dx12FncUtils.hpp"
+#include "Dx12ClassUtils.hpp"
+#include "Dx12TypeUtils.hpp"
+
+constexpr uint64_t hashWord64(const std::string& word) noexcept
+{
+	constexpr uint64_t kOffsetBasis = 0xcbf29ce484222325;
+	constexpr uint64_t kPrime = 1099511628211ULL;
+
+	uint64_t hash = kOffsetBasis;
+	for (unsigned char c : word)
+	{
+		hash ^= static_cast<uint64_t>(c);
+		hash *= kPrime;
+	}
+	return hash;
+}
+
+const uint64_t getResourceSize(ID3D12Resource* pResource)
+{
+	ComPtr<ID3D12Device14> device = Dx12Core::getDevice();
+
+	D3D12_RESOURCE_DESC resDesc = pResource->GetDesc();
+	if(resDesc.Dimension == D3D12_RESOURCE_DIMENSION_BUFFER)
+		return resDesc.Width;
+
+	uint32_t arraySize = (resDesc.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE3D) ?
+		1u : resDesc.DepthOrArraySize;
+	uint32_t numSubResource = resDesc.MipLevels * arraySize;
+
+	uint64_t totalBytes = 0;
+	device->GetCopyableFootprints(
+		&resDesc,
+		0,
+		numSubResource,
+		0,
+		nullptr,
+		nullptr,
+		nullptr,
+		&totalBytes);
+
+	return totalBytes;
+}
 
 ComPtr<ID3D12Resource> createResource(
     uint64_t sizeInBytes,
@@ -155,6 +197,45 @@ void recordUploadToDefaultResource(
     );
 }
 
+void recordUploadToDefaultResource(
+	const ComPtr<ID3D12GraphicsCommandList>& cmdList,
+	const ComPtr<ID3D12Resource>& srcResource,
+	const ComPtr<ID3D12Resource>& dstResource,
+	size_t byteSize,
+	size_t srcOffset,
+	size_t dstOffset
+)
+{
+	recordUploadToDefaultResource(
+		cmdList.Get(), 
+		srcResource, 
+		dstResource, 
+		srcOffset,
+		dstOffset
+	);
+}
+
+void recordUploadToDefaultResource(
+	CmdListManager& cmdListManager,
+	const ComPtr<ID3D12Resource>& srcResource,
+	const ComPtr<ID3D12Resource>& dstResource,
+	size_t byteSize,
+	size_t srcOffset,
+	size_t dstOffset
+)
+{
+	CmdListManager manager;
+	
+	recordUploadToDefaultResource(
+		cmdListManager.operator->(),
+		srcResource,
+		dstResource,
+		byteSize,
+		srcOffset,
+		dstOffset
+	);
+}
+
 void recordUploadToDefaultResource2D(
     ID3D12GraphicsCommandList *pCmdList,
     const ComPtr<ID3D12Resource> &srcResource,
@@ -197,6 +278,44 @@ void recordUploadToDefaultResource2D(
     );
 }
 
+void recordUploadToDefaultResource2D(
+    const ComPtr<ID3D12GraphicsCommandList>& pCmdList,
+    const ComPtr<ID3D12Resource>& srcResource,
+    const ComPtr<ID3D12Resource>& dstResource,
+    size_t byteSize,
+    size_t srcOffset,
+    size_t dstOffset
+)
+{
+	recordUploadToDefaultResource2D(
+		pCmdList.Get(),
+		srcResource,
+		dstResource,
+		byteSize,
+		srcOffset,
+		dstOffset
+	);
+}
+
+void recordUploadToDefaultResource2D(
+    CmdListManager& cmdListManager,
+    const ComPtr<ID3D12Resource>& srcResource,
+    const ComPtr<ID3D12Resource>& dstResource,
+    size_t byteSize,
+	size_t srcOffset,
+    size_t dstOffset
+)
+{
+    recordUploadToDefaultResource2D(
+        cmdListManager.operator->(),
+        srcResource,
+        dstResource,
+        byteSize,
+        0,
+        dstOffset
+    );
+}
+
 void recordTransitionResourceState(
     ID3D12GraphicsCommandList *pCmdList,
     const ComPtr<ID3D12Resource> &resource,
@@ -209,4 +328,34 @@ void recordTransitionResourceState(
         stateAfter
     );
     pCmdList->ResourceBarrier(1, &barrier);
+}
+
+void recordTransitionResourceState(
+	const ComPtr<ID3D12GraphicsCommandList>& cmdList,
+	const ComPtr<ID3D12Resource>& resource,
+	D3D12_RESOURCE_STATES stateBefore,
+	D3D12_RESOURCE_STATES stateAfter
+)
+{
+	recordTransitionResourceState(
+		cmdList.Get(),
+		resource,
+		stateBefore,
+		stateAfter
+	);
+}
+
+void recordTransitionResourceState(
+	CmdListManager& cmdListManager,
+	const ComPtr<ID3D12Resource>& resource,
+	D3D12_RESOURCE_STATES stateBefore,
+	D3D12_RESOURCE_STATES stateAfter
+)
+{
+	recordTransitionResourceState(
+		cmdListManager.operator->(),
+		resource,
+		stateBefore,
+		stateAfter
+	);
 }
